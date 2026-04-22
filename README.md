@@ -12,9 +12,22 @@ backend.
   share poses.
 - **One-click copy**
   - Copy the **Main Prompt** of any scene.
-  - Copy any **Pose** independently. The app prepends `Poses:` on copy so you
-    can paste it straight after the main prompt.
+  - Every pose has **two** copy buttons:
+    - **Title** copies the pose title (use it as an img-to-video prompt).
+    - **Pose** copies the pose prompt body as-is (no `Poses:` prefix — raw text).
   - No auto-combining, no builders — just fast storage and fast copy buttons.
+- **Bulk Import poses** — paste a block of poses and the app parses them into
+  individual entries. Accepted header formats include `Pose 1 — title`,
+  `Pose 1 - title`, `Pose 1: title`, `Scene 1 — title`, and `1. title`. An
+  optional literal `text` separator line is ignored. Example:
+  ```
+  Pose 1 — she walks on the side of the road
+  text
+  woman 1 walking on the side of the road
+  Pose 2 — she sits on the curb
+  text
+  woman 1 sitting on the curb, the side of the road
+  ```
 - **Grid & list views**, with search, character filter, tag filter, and sort
   (Newest / Oldest / Title).
 - **Scene detail pane** with large prompt display and visible copy buttons.
@@ -39,11 +52,8 @@ Clothing: <outfit description>
 Lighting: <scene lighting>
 ```
 
-Each pose is copied as:
-
-```
-Poses: <pose description>
-```
+Each pose stores both a **title** (copyable as an img-to-video prompt) and a
+**prompt body** (copyable as the pose text). Nothing is prefixed on copy.
 
 ## Run locally
 

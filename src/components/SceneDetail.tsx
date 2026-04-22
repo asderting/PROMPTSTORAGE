@@ -14,6 +14,8 @@ import {
   ImageIcon,
   ImagePlus,
   X,
+  Film,
+  ClipboardPaste,
 } from "lucide-react";
 import type { Pose, Scene } from "../types";
 import {
@@ -35,6 +37,7 @@ type Props = {
   onDuplicateScene: () => void;
   onExportAll: () => void;
   onAddPose: () => void;
+  onBulkImportPoses: () => void;
   onEditPose: (pose: Pose) => void;
   onDeletePose: (poseId: string) => void;
   onDuplicatePose: (poseId: string) => void;
@@ -53,6 +56,7 @@ export function SceneDetail(props: Props) {
     onDuplicateScene,
     onExportAll,
     onAddPose,
+    onBulkImportPoses,
     onEditPose,
     onDeletePose,
     onDuplicatePose,
@@ -242,19 +246,31 @@ export function SceneDetail(props: Props) {
                 Poses <span className="text-slate-500 font-normal">({scene.poses.length})</span>
               </h2>
             </div>
-            <button className="btn-primary" onClick={onAddPose}>
-              <Plus size={15} />
-              Add Pose
-            </button>
+            <div className="flex items-center gap-2">
+              <button className="btn-secondary" onClick={onBulkImportPoses} title="Paste a block of poses">
+                <ClipboardPaste size={15} />
+                Bulk Import
+              </button>
+              <button className="btn-primary" onClick={onAddPose}>
+                <Plus size={15} />
+                Add Pose
+              </button>
+            </div>
           </div>
           <div className="divide-y divide-white/5">
             {scene.poses.length === 0 ? (
               <div className="px-5 py-10 text-center text-slate-400">
                 <p className="text-sm">No poses yet.</p>
-                <button className="btn-secondary mt-3" onClick={onAddPose}>
-                  <Plus size={14} />
-                  Add the first pose
-                </button>
+                <div className="mt-3 flex items-center justify-center gap-2">
+                  <button className="btn-secondary" onClick={onAddPose}>
+                    <Plus size={14} />
+                    Add a pose
+                  </button>
+                  <button className="btn-secondary" onClick={onBulkImportPoses}>
+                    <ClipboardPaste size={14} />
+                    Bulk Import
+                  </button>
+                </div>
               </div>
             ) : (
               scene.poses.map((pose, idx) => (
@@ -322,14 +338,24 @@ function PoseRow({
   const { show } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const onCopy = async () => {
+  const onCopyPose = async () => {
     const text = buildPoseText(pose.prompt);
     if (!text) {
       show("Pose prompt is empty", "error");
       return;
     }
     const ok = await copyText(text);
-    show(ok ? `Copied: ${pose.title || "Pose"}` : "Copy failed", ok ? "success" : "error");
+    show(ok ? `Copied pose: ${pose.title || "Pose"}` : "Copy failed", ok ? "success" : "error");
+  };
+
+  const onCopyTitle = async () => {
+    const text = pose.title.trim();
+    if (!text) {
+      show("Title is empty", "error");
+      return;
+    }
+    const ok = await copyText(text);
+    show(ok ? `Copied title: ${text}` : "Copy failed", ok ? "success" : "error");
   };
 
   return (
@@ -361,13 +387,24 @@ function PoseRow({
         <div className="text-sm font-semibold text-slate-100 truncate">
           {pose.title || "Untitled pose"}
         </div>
-        <div className="text-xs text-slate-400 truncate">
-          <span className="text-accent font-medium">Poses:</span> {pose.prompt}
-        </div>
+        <div className="text-xs text-slate-400 truncate">{pose.prompt}</div>
       </div>
       <div className="flex items-center gap-1 shrink-0">
-        <button className="btn-primary px-2.5 py-1.5" onClick={onCopy} title="Copy pose prompt">
+        <button
+          className="btn-secondary px-2 py-1.5"
+          onClick={onCopyTitle}
+          title="Copy title (img-to-video prompt)"
+        >
+          <Film size={14} />
+          <span className="hidden sm:inline text-xs">Title</span>
+        </button>
+        <button
+          className="btn-primary px-2.5 py-1.5"
+          onClick={onCopyPose}
+          title="Copy pose prompt"
+        >
           <Copy size={14} />
+          <span className="hidden sm:inline text-xs">Pose</span>
         </button>
         <button className="icon-btn" onClick={onEdit} title="Edit pose">
           <Pencil size={14} />

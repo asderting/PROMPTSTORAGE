@@ -8,6 +8,7 @@ import { ScenesList } from "./components/ScenesList";
 import { SceneDetail } from "./components/SceneDetail";
 import { SceneFormModal } from "./components/SceneFormModal";
 import { PoseFormModal } from "./components/PoseFormModal";
+import { BulkPosesModal } from "./components/BulkPosesModal";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { ToastProvider, useToast } from "./components/Toast";
@@ -63,6 +64,7 @@ function AppInner() {
 
   const [poseModalOpen, setPoseModalOpen] = useState(false);
   const [poseModalInitial, setPoseModalInitial] = useState<Pose | null>(null);
+  const [bulkPosesOpen, setBulkPosesOpen] = useState(false);
 
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -298,6 +300,23 @@ function AppInner() {
     setPoseModalOpen(false);
   };
 
+  const handleBulkImportPoses = async (
+    incoming: Array<{ title: string; prompt: string }>
+  ) => {
+    if (!selected || incoming.length === 0) return;
+    const t0 = Date.now();
+    const newPoses: Pose[] = incoming.map((p, i) => ({
+      id: uid("p_"),
+      title: p.title,
+      prompt: p.prompt,
+      createdAt: t0 + i,
+      updatedAt: t0 + i,
+    }));
+    await updateSelectedScene((s) => ({ ...s, poses: [...s.poses, ...newPoses] }));
+    setBulkPosesOpen(false);
+    show(`Imported ${newPoses.length} pose${newPoses.length === 1 ? "" : "s"}`);
+  };
+
   const handleDeletePose = (poseId: string) => {
     if (!selected) return;
     const pose = selected.poses.find((p) => p.id === poseId);
@@ -500,9 +519,9 @@ function AppInner() {
         }}
       />
 
-      <main className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-[minmax(0,minmax(360px,42%))_minmax(0,1fr)]">
+      <main className="flex-1 min-w-0 flex overflow-hidden">
         {nav === "scenes" && (
-          <section className="min-w-0 border-r border-white/5 bg-ink-900/40 overflow-hidden">
+          <section className="shrink-0 w-[420px] xl:w-[480px] min-w-0 border-r border-white/5 bg-ink-900/40 overflow-hidden">
             <ScenesList
               scenes={filteredScenes}
               selectedId={selectedId}
@@ -529,7 +548,7 @@ function AppInner() {
         )}
 
         {nav === "settings" ? (
-          <section className="min-w-0 bg-ink-900/30 col-span-2">
+          <section className="flex-1 min-w-0 bg-ink-900/30">
             <SettingsPanel
               sceneCount={scenes.length}
               onExportAll={handleExportAll}
@@ -538,7 +557,7 @@ function AppInner() {
             />
           </section>
         ) : (
-          <section className="min-w-0 bg-ink-900/30 overflow-hidden">
+          <section className="flex-1 min-w-0 bg-ink-900/30 overflow-hidden">
             {!loaded ? (
               <div className="h-full grid place-items-center text-slate-500 text-sm">
                 Loading…
@@ -552,6 +571,7 @@ function AppInner() {
                 onDuplicateScene={() => handleDuplicateScene(selected.id)}
                 onExportAll={handleExportAll}
                 onAddPose={handleAddPose}
+                onBulkImportPoses={() => setBulkPosesOpen(true)}
                 onEditPose={handleEditPose}
                 onDeletePose={handleDeletePose}
                 onDuplicatePose={handleDuplicatePose}
@@ -594,6 +614,11 @@ function AppInner() {
         initial={poseModalInitial}
         onClose={() => setPoseModalOpen(false)}
         onSave={handleSavePoseModal}
+      />
+      <BulkPosesModal
+        open={bulkPosesOpen}
+        onClose={() => setBulkPosesOpen(false)}
+        onSave={handleBulkImportPoses}
       />
       <ConfirmModal
         open={!!confirmState}

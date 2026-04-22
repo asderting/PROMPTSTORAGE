@@ -16,12 +16,49 @@ export function buildMainPromptText(scene: Scene): string {
   return parts.join("\n");
 }
 
-/** Build a full pose prompt line, prefixed with "Poses:" to match spec. */
+/** Build a full pose prompt line. Returns the body as-is (no prefix). */
 export function buildPoseText(promptBody: string): string {
-  const body = promptBody.trim();
-  if (!body) return "";
-  if (/^poses\s*:/i.test(body)) return body;
-  return `Poses: ${body}`;
+  return promptBody.trim();
+}
+
+/**
+ * Parse a pasted block of poses into structured entries.
+ *
+ * Expected block shape (one or more times):
+ *
+ *   Pose 1 — she walks on the side of the road
+ *   text
+ *   woman 1 walking on the side of the road, ...
+ *
+ * Accepted header separators: "—", "–", "-", ":", ".".
+ * Accepted prefixes: "Pose N", "Scene N", or a bare "N." at line start.
+ * The literal word "text" on its own line is treated as a separator and dropped.
+ */
+export function parseBulkPoses(raw: string): Array<{ title: string; prompt: string }> {
+  const lines = raw.replace(/\r\n/g, "\n").split("\n");
+  const headerRe =
+    /^\s*(?:(?:pose|scene)\s*)?(\d+)\s*[—–\-:.]\s*(.+?)\s*$/i;
+  type Block = { title: string; lines: string[] };
+  const blocks: Block[] = [];
+  let current: Block | null = null;
+
+  for (const line of lines) {
+    const m = line.match(headerRe);
+    if (m) {
+      if (current) blocks.push(current);
+      const title = m[2].replace(/[,\s]+$/, "").trim();
+      current = { title, lines: [] };
+      continue;
+    }
+    if (!current) continue;
+    if (/^\s*text\s*$/i.test(line)) continue;
+    current.lines.push(line);
+  }
+  if (current) blocks.push(current);
+
+  return blocks
+    .map((b) => ({ title: b.title, prompt: b.lines.join("\n").trim() }))
+    .filter((p) => p.title && p.prompt);
 }
 
 export function formatDateTime(ts: number) {
